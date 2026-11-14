@@ -5899,7 +5899,10 @@ function renderEstimPendientes(){
        + '<div style="font-size:12px;font-weight:700">'+(esAnt?'💰 Anticipo':'📄 Estimación '+e.no)
        + (e.periodo?' · '+e.periodo:'')+'</div>'
        + '<div style="font-size:10px;color:var(--dim)">'+(e.obra||'—')
-       + ' · presentada '+fmtDate(e.fecha_presentada)+'</div></div>'
+       + ' · presentada '+fmtDate(e.fecha_presentada)
+       + (e.factura ? ' · <span style="color:var(--accent)">'+e.factura+'</span>'
+                    : ' · <span style="color:var(--warn)">sin folio de factura</span>')
+       + '</div></div>'
        + '<div style="text-align:right;flex:none">'
        + '<div style="font-size:13px;font-weight:800">'+fmt(e.total)+'</div></div>'
        + '<button class="btn btn-sm" data-gen-cxc="'+e.estimacion_id+'" '
@@ -5935,7 +5938,9 @@ async function generarCxcDesdeEstimacion(estimId){
     await db('POST','cuentas_por_cobrar', {
       cliente:    e.cliente || e.obra || '—',
       negocio:    'PROCEPAL',
-      factura:    (esAnt ? 'ANTICIPO' : 'EST-'+e.no) + ' · ' + (e.obra||''),
+      // El folio real de la factura manda; la etiqueta sólo es respaldo para
+      // las estimaciones que todavía no lo traen capturado.
+      factura:    e.factura || ((esAnt ? 'ANTICIPO' : 'EST-'+e.no) + ' · ' + (e.obra||'')),
       subtotal:   parseFloat(e.subtotal)||0,
       iva:        parseFloat(e.iva)||0,
       monto:      parseFloat(e.total)||0,
@@ -5943,9 +5948,10 @@ async function generarCxcDesdeEstimacion(estimId){
       saldo:      Math.max(0,(parseFloat(e.total)||0)-(parseFloat(e.importe_cobrado)||0)),
       obra_id:    e.obra_id,
       obra_nombre:e.obra,
-      fecha_factura: e.fecha_presentada || null,
+      fecha_factura: e.fecha_factura || e.fecha_presentada || null,
       estimacion_id: estimId,
-      observaciones: 'Generada desde la estimación de Control de Obra',
+      observaciones: 'Generada desde la estimación de Control de Obra'
+                     + (e.uuid_fiscal ? ' · UUID '+e.uuid_fiscal : ''),
       created_by: currentUser ? currentUser.nombre : null
     });
     showToast('✅ CxC generada · ya puedes registrar su cobro');
