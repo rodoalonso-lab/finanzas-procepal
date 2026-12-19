@@ -5945,12 +5945,15 @@ function renderEstimPendientes(){
   if(!porCobrar.length && !incons.length && !borradores.length && !cobradas.length) return '';
   var tot = porCobrar.reduce(function(a,e){ return a + saldoDe(e); }, 0);
   var bF  = 'font-family:\'Barlow\',sans-serif;cursor:pointer;font-weight:700;border-radius:8px;font-size:11px;';
-  var h = '<div class="card" style="margin-bottom:12px;border-color:rgba(240,165,0,.35);background:rgba(240,165,0,.05)">'
-        + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">'
+  var plegado = true; try { plegado = localStorage.getItem('fin_estim_plegado') !== '0'; } catch(e){}
+  var h = '<div class="card" style="margin-bottom:12px;border-color:rgba(240,165,0,.35);background:rgba(240,165,0,.05);padding-top:10px;padding-bottom:10px">'
+        + '<div onclick="plegarEstim()" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;gap:10px">'
+        + '<div style="display:flex;align-items:center;gap:8px;min-width:0"><span id="estim-flecha" style="font-size:11px;color:var(--warn);transition:transform .2s;display:inline-block;transform:rotate('+(plegado?'0':'90')+'deg)">▶</span>'
         + '<div><div style="font-size:13px;font-weight:700;color:var(--warn)">📄 Estimaciones por cobrar</div>'
-        + '<div style="font-size:10px;color:var(--dim)">Presentadas al cliente con saldo pendiente. Toca "Registrar cobro" para darle seguimiento.</div></div>'
-        + '<div style="text-align:right"><div style="font-family:\'Barlow Condensed\',sans-serif;font-size:16px;font-weight:800;color:var(--warn)">'+fmt(tot)+'</div>'
-        + '<div style="font-size:9px;color:var(--dim)">por cobrar · '+porCobrar.length+' documento'+(porCobrar.length!==1?'s':'')+'</div></div></div>';
+        + '<div style="font-size:10px;color:var(--dim)">'+porCobrar.length+' por cobrar'+(incons.length?' · <span style="color:var(--danger)">⚠ '+incons.length+' por revisar</span>':'')+(borradores.length?' · '+borradores.length+' en preparación':'')+'</div></div></div>'
+        + '<div style="text-align:right;flex:none"><div style="font-family:\'Barlow Condensed\',sans-serif;font-size:16px;font-weight:800;color:var(--warn)">'+fmt(tot)+'</div>'
+        + '<div style="font-size:9px;color:var(--dim)">'+(plegado?'toca para ver':'toca para plegar')+'</div></div></div>'
+        + '<div id="estim-cuerpo" style="display:'+(plegado?'none':'block')+';margin-top:8px">';
   if(!porCobrar.length){
     h += '<div style="font-size:11px;color:var(--dim);padding:8px 0;border-top:1px solid var(--border)">No hay estimaciones presentadas pendientes de cobro.</div>';
   }
@@ -5999,7 +6002,18 @@ function renderEstimPendientes(){
        + '<div style="font-size:10px;color:var(--dim)">✓ '+cobradas.length+' cobrada'+(cobradas.length!==1?'s':'')+' al 100% sin registro en CxC ('+fmt(totC)+')</div>'
        + '<button data-cxc-historial="1" style="'+bF+'flex:none;background:none;border:1px solid var(--border);color:var(--dim);padding:4px 10px">Pasar al historial</button></div>';
   }
-  return h + '</div>';
+  return h + '</div></div>';
+}
+
+function plegarEstim(){
+  var c = document.getElementById('estim-cuerpo'), f = document.getElementById('estim-flecha');
+  if(!c) return;
+  var abrir = c.style.display === 'none';
+  c.style.display = abrir ? 'block' : 'none';
+  if(f) f.style.transform = 'rotate('+(abrir?'90':'0')+'deg)';
+  var t = f && f.closest('[onclick]') && f.closest('[onclick]').querySelector('div[style*="font-size:9px"]');
+  if(t) t.textContent = abrir ? 'toca para plegar' : 'toca para ver';
+  try { localStorage.setItem('fin_estim_plegado', abrir ? '0' : '1'); } catch(e){}
 }
 
 // Registra en CxC, ya cobradas, las estimaciones que se cobraron completas sin tener CxC.
